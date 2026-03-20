@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedQuiz — Repaso Clínico Interactivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Space+Mono:wght@400;700&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050a14;
+  --bg2: #0a1628;
+  --bg3: #0f1f3d;
+  --cyan: #00e5ff;
+  --teal: #00b4d8;
+  --yellow: #ffd60a;
+  --green: #06d6a0;
+  --pink: #ff006e;
+  --purple: #8338ec;
+  --orange: #fb5607;
+  --white: #f0f4ff;
+  --muted: #5a7298;
+  --border: rgba(0,229,255,0.15);
+  --glow: 0 0 30px rgba(0,229,255,0.3);
+  --radius: 16px;
+  --radius-lg: 24px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Figtree', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,229,255,0.07) 0%, transparent 60%),
+              radial-gradient(ellipse 60% 50% at 80% 80%, rgba(131,56,236,0.07) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==================== SCREENS ==================== */
+.screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ==================== GRID BG ==================== */
+.grid-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* ==================== HOME SCREEN ==================== */
+#screen-home {
+  align-items: center;
+  justify-content: flex-start;
+  padding: 40px 20px;
+}
+.home-header {
+  text-align: center;
+  margin-bottom: 48px;
+  width: 100%;
+}
+.logo {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 900;
+  letter-spacing: -2px;
+  color: var(--white);
+  line-height: 1;
+  position: relative;
+  display: inline-block;
+}
+.logo span { color: var(--cyan); }
+.logo-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+.home-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+/* Subjects grid */
+.subjects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+}
+.subject-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.subject-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent, var(--cyan));
+  transition: height 0.3s ease;
+}
+.subject-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(0,229,255,0.4);
+  box-shadow: var(--glow);
+}
+.subject-card:hover::before { height: 5px; }
+.subject-emoji { font-size: 2.5rem; margin-bottom: 16px; display: block; }
+.subject-name {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 8px;
+}
+.subject-count {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.subject-arrow {
+  position: absolute;
+  bottom: 24px; right: 24px;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(0,229,255,0.1);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--cyan);
+  font-size: 1.2rem;
+  transition: all 0.3s;
+}
+.subject-card:hover .subject-arrow {
+  background: var(--cyan);
+  color: var(--bg);
+}
+
+/* ==================== BUTTONS ==================== */
+.btn {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 14px 28px;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-primary {
+  background: var(--cyan);
+  color: var(--bg);
+}
+.btn-primary:hover { background: var(--white); transform: scale(1.03); }
+.btn-ghost {
+  background: transparent;
+  color: var(--cyan);
+  border: 1.5px solid var(--border);
+}
+.btn-ghost:hover { border-color: var(--cyan); background: rgba(0,229,255,0.06); }
+.btn-danger { background: var(--pink); color: white; }
+.btn-danger:hover { background: #ff3380; }
+.btn-sm { padding: 10px 20px; font-size: 0.65rem; }
+.btn-lg { padding: 18px 40px; font-size: 0.85rem; }
+
+/* ==================== QUIZ SELECT SCREEN ==================== */
+#screen-quizlist {
+  align-items: center;
+  justify-content: flex-start;
+  padding: 40px 20px;
+}
+.screen-header {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.back-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--white);
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.back-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.screen-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(1.2rem, 4vw, 2rem);
+  font-weight: 700;
+}
+
+.quiz-list {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.quiz-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.25s ease;
+}
+.quiz-item:hover {
+  border-color: rgba(0,229,255,0.4);
+  transform: translateX(6px);
+  box-shadow: -4px 0 0 var(--cyan);
+}
+.quiz-item-info { flex: 1; }
+.quiz-item-name {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.quiz-item-meta {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.quiz-item-badge {
+  background: rgba(0,229,255,0.1);
+  color: var(--cyan);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  padding: 6px 14px;
+  border-radius: 100px;
+  border: 1px solid rgba(0,229,255,0.2);
+}
+
+/* ==================== QUIZ SCREEN ==================== */
+#screen-quiz {
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: 0;
+}
+.quiz-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.quiz-progress {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.quiz-score-display {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--yellow);
+}
+
+/* Timer */
+.timer-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+}
+.timer-svg { transform: rotate(-90deg); }
+.timer-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 4; }
+.timer-arc {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 188;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear, stroke 0.3s;
+}
+.timer-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--white);
+}
+
+/* Progress bar */
+.progress-bar-wrap {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  transition: width 0.4s ease;
+}
+
+.quiz-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+}
+.question-number-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--cyan);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.question-text {
+  font-family: 'Figtree', sans-serif;
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.5;
+  margin-bottom: 40px;
+  max-width: 720px;
+}
+
+/* Options grid */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+  max-width: 720px;
+}
+@media (max-width: 600px) {
+  .options-grid { grid-template-columns: 1fr; }
+}
+.option-btn {
+  border: none;
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  font-family: 'Figtree', sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: all 0.2s ease;
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+.option-btn:hover:not(:disabled) {
+  transform: scale(1.02);
+  filter: brightness(1.15);
+}
+.option-btn:disabled { cursor: default; }
+.option-letter {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.opt-a { background: linear-gradient(135deg, #e63946, #c1121f); }
+.opt-b { background: linear-gradient(135deg, #2196f3, #0d47a1); }
+.opt-c { background: linear-gradient(135deg, #f4a261, #e76f51); }
+.opt-d { background: linear-gradient(135deg, #2d6a4f, #1b4332); }
+
+.option-btn.correct {
+  background: linear-gradient(135deg, #06d6a0, #059669) !important;
+  transform: scale(1.04);
+  box-shadow: 0 0 30px rgba(6,214,160,0.5);
+}
+.option-btn.wrong {
+  background: linear-gradient(135deg, #555, #333) !important;
+  opacity: 0.5;
+}
+.option-btn.selected-wrong {
+  background: linear-gradient(135deg, #ff006e, #c0004c) !important;
+  opacity: 0.8;
+}
+
+/* Explanation box */
+.explanation-box {
+  margin-top: 24px;
+  padding: 20px 24px;
+  background: rgba(6,214,160,0.08);
+  border: 1px solid rgba(6,214,160,0.3);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  color: var(--green);
+  line-height: 1.6;
+  max-width: 720px;
+  width: 100%;
+  animation: slideUp 0.3s ease;
+}
+.explanation-box.wrong-exp {
+  background: rgba(255,0,110,0.08);
+  border-color: rgba(255,0,110,0.3);
+  color: #ff6b9d;
+}
+
+/* ==================== RESULTS SCREEN ==================== */
+#screen-results {
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+.results-crown { font-size: 4rem; margin-bottom: 16px; animation: bounce 1s ease infinite; }
+.results-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+.results-score-big {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(3rem, 10vw, 6rem);
+  font-weight: 700;
+  color: var(--yellow);
+  margin: 24px 0;
+  text-shadow: 0 0 40px rgba(255,214,10,0.5);
+}
+.results-stats {
+  display: flex;
+  gap: 32px;
+  justify-content: center;
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.stat-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 32px;
+  min-width: 120px;
+}
+.stat-val {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  display: block;
+}
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.results-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 32px; }
+
+/* ==================== ADMIN SCREEN ==================== */
+#screen-admin {
+  align-items: flex-start;
+  padding: 40px 20px;
+}
+.admin-header {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg2);
+  border-radius: 12px;
+  padding: 6px;
+  margin: 24px 0;
+  max-width: 900px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'Figtree', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn.active {
+  background: var(--bg3);
+  color: var(--white);
+}
+
+.admin-panel {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.admin-section {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.admin-section h3 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Form styles */
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--white);
+  font-family: 'Figtree', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--cyan);
+}
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-select option { background: var(--bg2); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
+
+/* List in admin */
+.admin-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.admin-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg3);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  gap: 8px;
+}
+.admin-list-item .item-name { flex: 1; font-weight: 500; }
+.admin-list-item .item-meta { color: var(--muted); font-size: 0.75rem; }
+.admin-list-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.icon-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.icon-btn-del { background: rgba(255,0,110,0.15); color: var(--pink); }
+.icon-btn-del:hover { background: var(--pink); color: white; }
+
+/* Options inputs for question form */
+.options-inputs { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.option-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.option-radio { accent-color: var(--cyan); width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
+.option-label-badge {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.opt-label-a { background: rgba(230,57,70,0.3); color: #e63946; }
+.opt-label-b { background: rgba(33,150,243,0.3); color: #2196f3; }
+.opt-label-c { background: rgba(244,162,97,0.3); color: #f4a261; }
+.opt-label-d { background: rgba(45,106,79,0.3); color: #52b788; }
+
+.empty-state {
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 12px; display: block; }
+
+/* ==================== TOAST ==================== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 0.9rem;
+  color: var(--white);
+  z-index: 9999;
+  transform: translateY(100px);
+  opacity: 0;
+  transition: all 0.3s ease;
+  max-width: 320px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-color: rgba(6,214,160,0.4); }
+.toast.error { border-color: rgba(255,0,110,0.4); }
+
+/* ==================== COUNTDOWN SCREEN ==================== */
+#screen-countdown {
+  align-items: center;
+  justify-content: center;
+}
+.countdown-num {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(6rem, 25vw, 12rem);
+  font-weight: 900;
+  color: var(--cyan);
+  text-shadow: 0 0 60px rgba(0,229,255,0.6);
+  animation: pulse 1s ease infinite;
+}
+.countdown-label {
+  font-size: 1rem;
+  color: var(--muted);
+  margin-top: 12px;
+  font-family: 'Space Mono', monospace;
+}
+
+/* ==================== ANIMATIONS ==================== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@keyframes correctPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1.04); }
+}
+.animate-in { animation: fadeIn 0.4s ease forwards; }
+.animate-in-delay-1 { animation-delay: 0.1s; opacity: 0; }
+.animate-in-delay-2 { animation-delay: 0.2s; opacity: 0; }
+.animate-in-delay-3 { animation-delay: 0.3s; opacity: 0; }
+
+/* Confetti particles */
+.confetti {
+  position: fixed;
+  top: -10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  animation: confettiFall linear forwards;
+  z-index: 9998;
+}
+@keyframes confettiFall {
+  to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+/* ==================== SCROLLBAR ==================== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+
+/* ==================== MODAL ==================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  max-width: 560px;
+  width: 100%;
+  animation: fadeIn 0.3s ease;
+}
+.modal h2 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 1.1rem;
+  margin-bottom: 20px;
+  color: var(--cyan);
+}
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+
+/* Question review list */
+.review-list { width: 100%; max-width: 720px; margin-top: 24px; }
+.review-item {
+  background: var(--bg2);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--green);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.review-item.review-wrong { border-left-color: var(--pink); }
+.review-item-q { font-weight: 600; margin-bottom: 6px; }
+.review-item-a { color: var(--muted); }
+.review-item-a span { color: var(--green); font-weight: 600; }
+.review-item.review-wrong .review-item-a span { color: var(--pink); }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- ==================== HOME ==================== -->
+<div id="screen-home" class="screen active">
+  <div class="home-header animate-in">
+    <div class="logo">Med<span>Quiz</span></div>
+    <div class="logo-sub">Repaso Clínico Interactivo</div>
+    <div class="home-actions">
+      <button class="btn btn-primary" onclick="showAdmin()">⚙ Gestionar Materias</button>
+    </div>
+  </div>
+  <div id="subjects-grid" class="subjects-grid animate-in animate-in-delay-1"></div>
+</div>
+
+<!-- ==================== QUIZ LIST ==================== -->
+<div id="screen-quizlist" class="screen">
+  <div style="display:flex;flex-direction:column;align-items:center;padding:40px 20px;width:100%">
+    <div class="screen-header">
+      <button class="back-btn" onclick="showHome()">←</button>
+      <div>
+        <div id="subject-title" class="screen-title"></div>
+        <div id="subject-subtitle" style="color:var(--muted);font-size:0.8rem;margin-top:4px;font-family:'Space Mono',monospace"></div>
+      </div>
+    </div>
+    <div id="quiz-list" class="quiz-list"></div>
+  </div>
+</div>
+
+<!-- ==================== COUNTDOWN ==================== -->
+<div id="screen-countdown" class="screen">
+  <div id="countdown-num" class="countdown-num">3</div>
+  <div class="countdown-label">Prepárate...</div>
+</div>
+
+<!-- ==================== QUIZ ==================== -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-topbar">
+    <div class="quiz-progress">
+      <span id="q-current">1</span> / <span id="q-total">10</span>
+    </div>
+    <div class="timer-wrap">
+      <svg class="timer-svg" width="72" height="72" viewBox="0 0 72 72">
+        <circle class="timer-bg" cx="36" cy="36" r="30"/>
+        <circle id="timer-arc" class="timer-arc" cx="36" cy="36" r="30"/>
+      </svg>
+      <div class="timer-text" id="timer-text">20</div>
+    </div>
+    <div class="quiz-score-display">⚡ <span id="score-display">0</span></div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div id="progress-fill" class="progress-bar-fill" style="width:0%"></div>
+  </div>
+  <div class="quiz-body">
+    <div id="q-num-tag" class="question-number-tag">PREGUNTA 1</div>
+    <div id="q-text" class="question-text"></div>
+    <div id="options-grid" class="options-grid"></div>
+    <div id="explanation-box" class="explanation-box" style="display:none"></div>
+    <button id="next-btn" class="btn btn-primary btn-lg" style="margin-top:28px;display:none" onclick="nextQuestion()">
+      Siguiente →
+    </button>
+  </div>
+</div>
+
+<!-- ==================== RESULTS ==================== -->
+<div id="screen-results" class="screen">
+  <div id="results-crown" class="results-crown">🏆</div>
+  <div id="results-title" class="results-title animate-in"></div>
+  <div id="results-score-big" class="results-score-big animate-in animate-in-delay-1"></div>
+  <div class="results-stats animate-in animate-in-delay-2">
+    <div class="stat-box">
+      <span id="stat-correct" class="stat-val" style="color:var(--green)"></span>
+      <div class="stat-label">Correctas</div>
+    </div>
+    <div class="stat-box">
+      <span id="stat-wrong" class="stat-val" style="color:var(--pink)"></span>
+      <div class="stat-label">Incorrectas</div>
+    </div>
+    <div class="stat-box">
+      <span id="stat-pct" class="stat-val" style="color:var(--cyan)"></span>
+      <div class="stat-label">Precisión</div>
+    </div>
+  </div>
+  <div class="results-actions animate-in animate-in-delay-3">
+    <button class="btn btn-primary btn-lg" onclick="restartQuiz()">🔄 Repetir Quiz</button>
+    <button class="btn btn-ghost" onclick="showHome()">🏠 Inicio</button>
+    <button class="btn btn-ghost" onclick="toggleReview()">📋 Revisar</button>
+  </div>
+  <div id="review-list" class="review-list" style="display:none"></div>
+</div>
+
+<!-- ==================== ADMIN ==================== -->
+<div id="screen-admin" class="screen">
+  <div style="width:100%;max-width:900px;margin:0 auto;">
+    <div class="screen-header">
+      <button class="back-btn" onclick="showHome()">←</button>
+      <div class="screen-title">⚙ Gestión de Contenido</div>
+    </div>
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="switchTab('subjects')">📚 Materias</button>
+      <button class="tab-btn" onclick="switchTab('quizzes')">📝 Quizzes</button>
+      <button class="tab-btn" onclick="switchTab('questions')">❓ Preguntas</button>
+    </div>
+
+    <!-- Tab: Subjects -->
+    <div id="tab-subjects" class="admin-panel">
+      <div class="admin-section">
+        <h3>➕ Nueva Materia</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre de la Materia</label>
+            <input id="new-subject-name" class="form-input" placeholder="ej. Cardiología" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Emoji</label>
+            <input id="new-subject-emoji" class="form-input" placeholder="ej. ❤️" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Color de acento (hex)</label>
+            <input id="new-subject-color" class="form-input" placeholder="#00e5ff" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addSubject()">Agregar Materia</button>
+      </div>
+      <div class="admin-section">
+        <h3>📚 Materias existentes</h3>
+        <div id="subjects-admin-list" class="admin-list"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Quizzes -->
+    <div id="tab-quizzes" class="admin-panel" style="display:none">
+      <div class="admin-section">
+        <h3>➕ Nuevo Quiz</h3>
+        <div class="form-group">
+          <label class="form-label">Materia</label>
+          <select id="new-quiz-subject" class="form-select"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre del Quiz</label>
+          <input id="new-quiz-name" class="form-input" placeholder="ej. Neoplasias y Tumores" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción (opcional)</label>
+          <input id="new-quiz-desc" class="form-input" placeholder="Breve descripción del quiz" />
+        </div>
+        <button class="btn btn-primary" onclick="addQuiz()">Agregar Quiz</button>
+      </div>
+      <div class="admin-section">
+        <h3>📝 Quizzes existentes</h3>
+        <div id="quizzes-admin-list" class="admin-list"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Questions -->
+    <div id="tab-questions" class="admin-panel" style="display:none">
+      <div class="admin-section">
+        <h3>➕ Nueva Pregunta</h3>
+        <div class="form-group">
+          <label class="form-label">Materia</label>
+          <select id="new-q-subject" class="form-select" onchange="updateQuizSelect()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quiz</label>
+          <select id="new-q-quiz" class="form-select"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pregunta</label>
+          <textarea id="new-q-text" class="form-textarea" placeholder="¿Cuál es la causa más frecuente de...?"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Opciones (selecciona la correcta con el radio button)</label>
+          <div class="options-inputs">
+            <div class="option-input-row">
+              <input type="radio" name="correct-opt" value="0" class="option-radio" checked>
+              <span class="option-label-badge opt-label-a">A</span>
+              <input id="opt-0" class="form-input" placeholder="Opción A" />
+            </div>
+            <div class="option-input-row">
+              <input type="radio" name="correct-opt" value="1" class="option-radio">
+              <span class="option-label-badge opt-label-b">B</span>
+              <input id="opt-1" class="form-input" placeholder="Opción B" />
+            </div>
+            <div class="option-input-row">
+              <input type="radio" name="correct-opt" value="2" class="option-radio">
+              <span class="option-label-badge opt-label-c">C</span>
+              <input id="opt-2" class="form-input" placeholder="Opción C" />
+            </div>
+            <div class="option-input-row">
+              <input type="radio" name="correct-opt" value="3" class="option-radio">
+              <span class="option-label-badge opt-label-d">D</span>
+              <input id="opt-3" class="form-input" placeholder="Opción D" />
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Explicación (opcional)</label>
+          <textarea id="new-q-exp" class="form-textarea" placeholder="Explicación de la respuesta correcta..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="addQuestion()">Agregar Pregunta</button>
+      </div>
+      <div class="admin-section">
+        <h3>❓ Ver preguntas por quiz</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Materia</label>
+            <select id="view-q-subject" class="form-select" onchange="updateViewQuizSelect()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quiz</label>
+            <select id="view-q-quiz" class="form-select" onchange="renderQuestionsAdmin()"></select>
+          </div>
+        </div>
+        <div id="questions-admin-list" class="admin-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ==================== DATA ====================
+const STORAGE_KEY = 'medquiz_data_v2';
+
+function getDefaultData() {
+  return {
+    subjects: [
+      {
+        id: 'orl',
+        name: 'ORL — Otorrinolaringología',
+        emoji: '👂',
+        color: '#00e5ff',
+        quizzes: [
+          {
+            id: 'orl_q1',
+            name: 'Vértigo y Trastornos Vestibulares',
+            desc: 'VPPB, Meniere, Neuritis, Vértigo periférico vs central',
+            questions: [
+              { q: '¿Cuál es la alteración vestibular periférica MÁS COMÚN que causa vértigo rotatorio?', opts: ['Enfermedad de Meniere', 'Neuritis Vestibular', 'VPPB', 'Laberintitis'], c: 2, exp: 'El VPPB (Vértigo Posicional Paroxístico Benigno) es la alteración vestibular periférica más común. Causa vértigo rotatorio de segundos de duración y no tiene síntomas otológicos.' },
+              { q: '¿Qué prueba diagnóstica se utiliza para el VPPB del canal POSTERIOR?', opts: ['Brand-Daroff', 'Dix-Hallpike', 'McClure', 'Head Roll'], c: 1, exp: 'La prueba de Dix-Hallpike explora el nistagmo posicional y es la prueba diagnóstica para el canal posterior (90% de los casos de VPPB).' },
+              { q: '¿Cuál es la maniobra de reposicionamiento para el VPPB del canal posterior?', opts: ['Lempert (Barbacoa)', 'Yacovino', 'Epley / Semont', 'McClure'], c: 2, exp: 'Epley/Semont son las maniobras para el canal posterior (P → 90%). Lempert es para horizontal (H → 8%) y Yacovino para anterior (A → 2%).' },
+              { q: 'El vértigo PERIFÉRICO representa aproximadamente el ___% de todos los vértigos.', opts: ['50%', '70%', '80%', '90%'], c: 3, exp: 'El vértigo periférico representa el 90% de los casos. La lesión se localiza en el laberinto posterior o nervio vestibular. El 10% restante es de origen central.' },
+              { q: 'El nistagmo del vértigo PERIFÉRICO se caracteriza por...', opts: ['Ser vertical puro o torsional', 'No tener latencia y no ser fatigable', 'Ser horizontal/rotatorio e inhibirse con fijación de mirada', 'Empeorar al fijar la mirada'], c: 2, exp: 'El nistagmo periférico es horizontal o rotatorio, es proporcional al vértigo y se INHIBE con la fijación de mirada. Esto lo diferencia del central.' },
+              { q: '¿Cuál es el tipo de nistagmo característico del origen CENTRAL?', opts: ['Horizontal bilateral', 'Vertical puro o torsional, no fatigable', 'Rotatorio que se inhibe con fijación', 'Horizontal que se agota'], c: 1, exp: 'El nistagmo central es vertical puro o torsional, NO tiene latencia, NO es fatigable y NO disminuye (o incluso empeora) al fijar la mirada.' },
+              { q: '¿Cuál es la 2ª causa más frecuente de vértigo periférico?', opts: ['VPPB', 'Enfermedad de Meniere', 'Neuritis Vestibular', 'Laberintitis'], c: 2, exp: 'La Neuritis Vestibular es la 2ª causa de vértigo periférico (VPPB es la 1ª). Se produce por inflamación viral del nervio vestibular.' },
+              { q: '¿Cuánto dura típicamente el cuadro agudo de Neuritis Vestibular?', opts: ['Minutos', '1 día', '3 a 4 días', '1 semana'], c: 2, exp: 'La Neuritis Vestibular produce un episodio único intenso, de inicio súbito, con duración de 3 a 4 días.' },
+              { q: '¿Qué síntomas están AUSENTES en la Neuritis Vestibular?', opts: ['Vértigo intenso', 'Náuseas y vómito', 'Síntomas cocleares (hipoacusia, acúfeno)', 'Inestabilidad'], c: 2, exp: 'La Neuritis Vestibular NO tiene síntomas cocleares. Solo afecta el nervio vestibular, preservando la función coclear.' },
+              { q: '¿Cuál es la tríada clínica CLÁSICA de la Enfermedad de Meniere?', opts: ['Otalgia + fiebre + otorrea', 'Parálisis facial + vesículas + otalgia', 'Vértigo + hipoacusia + acúfeno / plenitud aural', 'Hipoacusia + tinnitus + cefalea'], c: 2, exp: 'La Enfermedad de Meniere es un síndrome de hidropesía endolinfática. Su tríada clásica es: vértigo + hipoacusia + acúfeno/plenitud aural.' },
+              { q: '¿Qué hallazgo muestra la audiometría en la Enfermedad de Meniere?', opts: ['Hipoacusia conductiva de tonos agudos', 'Hipoacusia neurosensorial fluctuante de tonos graves', 'Hipoacusia conductiva bilateral', 'Hipoacusia mixta de todos los tonos'], c: 1, exp: 'En Meniere, la audiometría revela hipoacusia neurosensorial FLUCTUANTE de TONOS GRAVES, lo que la diferencia del trauma acústico.' },
+              { q: 'El vértigo en Meniere es: periférico, rotatorio, episódico, de _____ de duración.', opts: ['Segundos', '20 min a horas (días)', 'Semanas', 'Continuo'], c: 1, exp: 'El vértigo en Meniere dura de 20 minutos a horas (puede extenderse días), es periférico, rotatorio, episódico e incapacitante (náusea, vómito).' },
+              { q: '¿Qué es el Signo de la Fístula?', opts: ['Masa rojiza pulsátil retrotimpánica', 'Vértigo y nistagmo por presión en oído externo', 'Hipoestesia retroauricular por compresión del VII par', 'Otorrea ipsilateral con dolor retro-orbital'], c: 1, exp: 'El Signo de la Fístula indica comunicación anormal entre oído medio e interno por destrucción ósea. La presión en el oído externo provoca vértigo y nistagmo.' }
+            ]
+          },
+          {
+            id: 'orl_q2',
+            name: 'Neoplasias del Oído',
+            desc: 'Schwannoma, Paraganglioma, CA Epidermoide, Colesteatoma',
+            questions: [
+              { q: '¿Cuál es el tumor benigno MÁS FRECUENTE del ángulo pontocerebeloso?', opts: ['Paraganglioma timpánico', 'Meningioma', 'Schwannoma Vestibular (Neurinoma acústico)', 'Osteoma'], c: 2, exp: 'El Schwannoma Vestibular (o neurinoma acústico / tumor del ganglio de Scarpa) es el tumor más frecuente del ángulo pontocerebeloso.' },
+              { q: '¿Cuáles son los síntomas característicos del Schwannoma Vestibular?', opts: ['Otalgia + fiebre', 'Hipoacusia progresiva (semanas a meses) + inestabilidad', 'Acúfeno pulsátil + masa rojiza', 'Parálisis facial súbita'], c: 1, exp: 'El Schwannoma Vestibular produce hipoacusia progresiva en semanas a meses más inestabilidad. El Signo de Hitselberger (hipoestesia retroauricular) puede ser un indicador clínico precoz.' },
+              { q: '¿Qué es el Signo de Hitselberger?', opts: ['Masa retrotimpánica rojiza pulsátil', 'Hipoestesia retroauricular por compresión del VII par craneal', 'Vértigo y nistagmo por presión en oído externo', 'Diplopía + otorrea ipsilateral'], c: 1, exp: 'El Signo de Hitselberger es hipoestesia retroauricular causada por la compresión del VII par craneal por el neurinoma acústico. Es un indicador clínico PRECOZ de Schwannoma Vestibular.' },
+              { q: 'El Paraganglioma Timpánico es el ______ tumor más frecuente del hueso temporal.', opts: ['Primero', 'Segundo', 'Tercero', 'Cuarto'], c: 1, exp: 'El Paraganglioma Timpánico (Glomus Yugulo-timpánico) es el segundo tumor más frecuente del hueso temporal. Deriva de células paraganglionares NO cromafines del neuroectodermo.' },
+              { q: '¿Cuál es el síntoma MÁS CARACTERÍSTICO del Paraganglioma Timpánico?', opts: ['Hipoacusia neurosensorial', 'Vértigo episódico', 'Acúfeno pulsátil unilateral', 'Parálisis facial progresiva'], c: 2, exp: 'El acúfeno pulsátil unilateral es el síntoma más característico del Paraganglioma Timpánico, junto con plenitud aural e hipoacusia progresiva.' },
+              { q: 'En la otoscopía del Paraganglioma Timpánico se observa...', opts: ['Membrana perforada con otorrea purulenta', 'Masa blanquecina queratinizada', 'Masa retrotimpánica rojiza pulsátil (Signo de Brown)', 'Triángulo luminoso ausente'], c: 2, exp: 'La otoscopía revela una masa retrotimpánica rojiza pulsátil. El Signo de Brown es la palidez de la masa al comprimir con el otoscopio neumático.' },
+              { q: '¿Cuál es la variedad MÁS FRECUENTE de neoplasia maligna del oído externo?', opts: ['Carcinoma Basocelular', 'Melanoma', 'Carcinoma Epidermoide (CA Epidermoide)', 'Carcinoma adenoideo quístico'], c: 2, exp: 'El CA Epidermoide es la variedad más frecuente (55% de todos los casos) y es 6 veces más común en pabellón auricular que en CAE.' },
+              { q: 'De todos los tumores que afectan el oído, ¿qué porcentaje se localiza en la zona auricular?', opts: ['28%', '40%', '60%', '2%'], c: 2, exp: 'El 60% se localiza en la zona auricular, 28% en CAE y solo 2% en oído medio y mastoides.' },
+              { q: '¿Cuándo se debe SOSPECHAR neoplasia maligna en oído medio?', opts: ['Hipoacusia conductiva bilateral', 'Otitis rebelde al tratamiento + lesión timpánica con hemorragia + otalgia intensa + parálisis facial', 'Vértigo con nistagmo horizontal', 'Acúfeno pulsátil con masa rojiza'], c: 1, exp: 'Se debe sospechar malignidad en oído medio ante: otitis rebelde al tx (cultivo negativo), lesión timpánica con hemorragia, otalgia intensa y parálisis facial.' },
+              { q: '¿Qué es el Colesteatoma?', opts: ['Neoplasia maligna del oído medio', 'Acumulación de epitelio queratinizado y descamado en oído medio (pseudotumor)', 'Tumor benigno del nervio vestibular', 'Paraganglioma del hueso temporal'], c: 1, exp: 'El Colesteatoma NO es una neoplasia verdadera. Es una acumulación de epitelio queratinizado y descamado dentro del oído medio (pseudotumor). Puede complicarse con destrucción osicular.' },
+              { q: '¿Cuál es el tipo adquirido MÁS FRECUENTE de Colesteatoma?', opts: ['Congénito', 'Por retracción de la Pars Tensa', 'Por retracción de la Pars Flácida (CPS 89-98%)', 'Post-quirúrgico'], c: 2, exp: 'El tipo más frecuente de Colesteatoma adquirido es por retracción progresiva de la Pars Flácida (89-98%). En adultos produce hipoacusia conductiva.' }
+            ]
+          },
+          {
+            id: 'orl_q3',
+            name: 'Infecciones y Patología del Oído',
+            desc: 'Otitis, Otomicosis, Mastoiditis, Petrositis, Laberintitis',
+            questions: [
+              { q: '¿Cuál es el agente MÁS FRECUENTE de la Otomicosis?', opts: ['Cándida sp.', 'Aspergillus sp. (60-90%)', 'Pseudomona Aeruginosa', 'Staphylococcus aureus'], c: 1, exp: 'La Otomicosis es una infección fúngica del CAE. Aspergillus sp. es responsable del 60-90% de los casos. Cándida sp. representa el 10-40%.' },
+              { q: '¿Cuál es el síntoma PRINCIPAL y más característico de la Otomicosis?', opts: ['Otalgia severa', 'Prurito intenso en CAE', 'Hipoacusia neurosensorial', 'Vértigo episódico'], c: 1, exp: 'El prurito intenso en CAE es el síntoma principal de la Otomicosis. También puede haber otalgia, otorrea y plenitud aural.' },
+              { q: '¿Qué tratamiento sistémico se usa en Otomicosis de pacientes inmunosuprimidos o resistentes?', opts: ['Fluconazol', 'Anfotericina B', 'Itraconazol', 'Ketoconazol tópico'], c: 2, exp: 'En inmunosuprimidos y casos resistentes se utiliza tratamiento sistémico con Itraconazol. Para casos leves: limpieza de secreciones, antifúngicos tópicos (clotrimazol, bifonazol) e instilación de alcohol/ácido acético.' },
+              { q: '¿Qué bacteria causa más del 90% de los casos de Otitis Externa MALIGNA?', opts: ['Staphylococcus aureus', 'Streptococcus pneumoniae', 'Proteus vulgaris', 'Pseudomona Aeruginosa (>90%)'], c: 3, exp: 'La Otitis Externa Maligna es causada por Pseudomona Aeruginosa en más del 90% de los casos. Afecta preferentemente a inmunocomprometidos y seniles.' },
+              { q: '¿Qué complicaciones letales puede producir la Otitis Externa Maligna?', opts: ['Solo hipoacusia conductiva', 'Petrositis, absceso cerebral, meningitis, trombosis de senos venosos', 'Parálisis facial transitoria', 'Otorrea crónica'], c: 1, exp: 'Las complicaciones letales de la Otitis Externa Maligna incluyen petrositis, absceso cerebral, meningitis y trombosis de senos venosos.' },
+              { q: '¿Cuál es la bacteriología PRINCIPAL en la Otitis Media Aguda (OMA)?', opts: ['Staphylococcus aureus', 'Pseudomona Aeruginosa', 'Streptococcus Pneumoniae', 'Haemophilus influenzae tipo b'], c: 2, exp: 'S. Pneumoniae es la bacteria principal en OMA, seguido de H. Influenzae y M. Catarrhalis. El diagnóstico estándar es por otoscopía.' },
+              { q: '¿Cuál es el signo clínico PATOGNOMÓNICO de la Otitis Externa Difusa Aguda?', opts: ['Signo de Battle', 'Trago positivo (dolor a la palpación del trago)', 'Signo de Brown', 'Signo de Hitselberger'], c: 1, exp: 'El Trago Positivo (dolor intenso a la palpación del trago) es el signo patognomónico de la Otitis Externa Difusa Aguda.' },
+              { q: '¿Cuál es la complicación intracraneal MÁS FRECUENTE de la Mastoiditis?', opts: ['Absceso epidural', 'Empiema subdural', 'Meningitis', 'Trombosis del seno transverso'], c: 2, exp: 'La Meningitis es la complicación intracraneal más frecuente de la Mastoiditis Aguda. También puede producir empiema subdural, absceso intraparenquimatoso y trombosis del seno transverso.' },
+              { q: '¿Qué síndrome caracteriza a la Petrositis y cuál es su tríada clínica?', opts: ['Síndrome de Gradenigo: otorrea + parálisis abducens + algia retro-ocular', 'Síndrome de Ramsay Hunt: otalgia + vesículas + parálisis facial', 'Síndrome de Hitselberger: hipoestesia + hipoacusia', 'Síndrome de Battle: equimosis retroauricular + fractura'], c: 0, exp: 'La Petrositis produce el Síndrome de Gradenigo: otorrea ipsilateral + parálisis del abducens (VI par, recto lateral, diplopía) + algia retro-ocular (afección del ganglio de Gasser, V par).' },
+              { q: '¿Cuál es la diferencia clave entre OMA y Otitis Media Crónica Supurativa?', opts: ['La bacteria causante', 'La OMS tiene perforación timpánica con otorrea >6 semanas, sin otalgia ni fiebre', 'El tratamiento usado', 'La edad del paciente'], c: 1, exp: 'La OMC Supurativa se define por otorrea crónica a través de una perforación timpánica, con al menos 6 semanas de duración. Característicamente tiene AUSENCIA de otalgia y fiebre.' },
+              { q: 'La Laberintitis es una complicación de la OMA que se presenta con...', opts: ['Solo otalgia intensa', 'Hipoacusia NS + nistagmo + acúfeno ipsilateral + vértigo periférico', 'Solo hipoacusia conductiva', 'Parálisis facial bilateral'], c: 1, exp: 'La Laberintitis (complicación intratemporal de OMA) produce: Hipoacusia NS, nistagmo, acúfeno ipsilateral y vértigo periférico. TX: Antibióticos y miringotomía.' }
+            ]
+          },
+          {
+            id: 'orl_q4',
+            name: 'Parálisis Facial y Traumatismos',
+            desc: 'Parálisis de Bell, Ramsay Hunt, Trauma Acústico, Hipoacusia Súbita',
+            questions: [
+              { q: '¿Cuál es la causa MÁS FRECUENTE de parálisis facial de origen PERIFÉRICO?', opts: ['Síndrome de Ramsay Hunt', 'Fractura del hueso temporal', 'Parálisis de Bell (60-80%)', 'Tumor del ángulo pontocerebeloso'], c: 2, exp: 'La Parálisis de Bell es la causa más frecuente de parálisis facial periférica (60-80%). Es una lesión infranuclear con parálisis en toda la hemicara.' },
+              { q: '¿Cuál es el tratamiento GOLD STANDARD para la Parálisis de Bell?', opts: ['Aciclovir IV', 'Fisioterapia facial', 'Esteroide oral (Prednisona)', 'Cirugía descompresiva'], c: 2, exp: 'El Esteroide oral (Prednisona) es el Gold Standard para la Parálisis de Bell. El tratamiento debe iniciarse lo más pronto posible para mejorar el pronóstico.' },
+              { q: '¿En qué tiempo evoluciona el cuadro de Parálisis de Bell?', opts: ['Días a semanas', 'Rápidamente progresiva en 48-72 horas', 'Semanas a meses', 'Inmediato'], c: 1, exp: 'La Parálisis de Bell produce paresia facial unilateral, súbita, rápidamente progresiva en 48-72 horas. Incluye desviación de comisura, sialorrea, pérdida de arrugas frontales y lagoftalmos.' },
+              { q: '¿Qué es el Síndrome de Ramsay Hunt?', opts: ['Schwannoma del VIII par', 'Reactivación del VVZ (varicela-zóster) con afección del VII par', 'Infarto del laberinto membranoso', 'Traumatismo del hueso temporal'], c: 1, exp: 'El Síndrome de Ramsay Hunt es consecuencia de la reactivación del virus de la varicela en forma de zóster, afectando el ganglio geniculado del VII par. Es la 2ª causa de parálisis facial periférica.' },
+              { q: '¿Cuál es la tríada clínica del Síndrome de Ramsay Hunt?', opts: ['Otorrea + parálisis abducens + diplopia', 'Otalgia intensa urente + vesículas en PA o CAE + parálisis facial', 'Hipoacusia + nistagmo + vértigo', 'Parálisis facial + hipoacusia NS + acúfeno'], c: 1, exp: 'Ramsay Hunt: otalgia intensa urente + vesículas en pabellón auricular o CAE + parálisis facial. TX: Antivirales + esteroides orales + protección ocular + rehabilitación.' },
+              { q: '¿A partir de qué nivel sonoro produce lesión el Trauma Acústico?', opts: ['>60 dB', '>75 dB', '>85 dB', '>100 dB'], c: 2, exp: 'El Trauma Acústico es una lesión de células ciliadas por exposición a ruido intenso (>85 dB). Si se excede más, además de la cóclea también afecta el vestíbulo.' },
+              { q: 'En el Trauma Acústico, ¿qué frecuencia es la MÁS AFECTADA en la audiometría?', opts: ['500 Hz', '1000 Hz', '2000 Hz', '4000 Hz (a 10 mm de la ventana oval)'], c: 3, exp: 'Las frecuencias de tonos agudos son las más afectadas, particularmente 4000 Hz, que corresponde a la zona de células receptoras a 10 mm de la ventana oval (regiones basales cóclea).' },
+              { q: '¿Qué células se pierden PRIMERO en el Trauma Acústico?', opts: ['Células ciliadas internas (CCI)', 'Células del ganglio espiral', 'Células ciliadas externas (CCE)', 'Células de Deiters'], c: 2, exp: 'La patogenia del Trauma Acústico inicia con pérdida de CCE (células ciliadas externas). Posteriormente se dañan las CCI y las células ganglionares del nervio auditivo.' },
+              { q: 'La Hipoacusia Súbita Idiopática se considera una...', opts: ['Condición crónica autoinmune', 'Urgencia ambulatoria', 'EMERGENCIA OTOLÓGICA', 'Complicación de OMA'], c: 2, exp: 'La Hipoacusia Súbita Idiopática es una HIPOACUSIA SENSORIAL unilateral intensa, súbita, considerada EMERGENCIA OTOLÓGICA. Aparece en menos de 72 horas.' },
+              { q: 'Para el diagnóstico de Hipoacusia Súbita, la caída auditiva debe ser...', opts: ['≥15 dB en 1 frecuencia', '>25 dB en 2 frecuencias', '>30 dB en 3 frecuencias consecutivas', '>50 dB en todas las frecuencias'], c: 2, exp: 'Los criterios diagnósticos de Hipoacusia Súbita son: >30 dB en 3 frecuencias consecutivas, aparición en <72 horas, unilateral e intensa.' },
+              { q: '¿Cuál es el tratamiento PRINCIPAL de la Hipoacusia Súbita Idiopática?', opts: ['Antibióticos IV', 'Esteroides orales 1mg/kg/día x 10 días', 'Cirugía de urgencia', 'Antihistamínicos'], c: 1, exp: 'TX de Hipoacusia Súbita: Esteroides orales (1mg/kg/día por 10 días) - ganancia auditiva del 49-89% de casos, antivirales (aciclovir), vasodilatadores (Nimodipino) o antiagregantes (ASA).' }
+            ]
+          },
+          {
+            id: 'orl_q5',
+            name: 'Auxiliares Diagnósticos y Audiología',
+            desc: 'Weber, Rinné, Timpanometría, Presbiacusia, Hipoacusia Conductiva',
+            questions: [
+              { q: 'En el Test de Weber, la hipoacusia CONDUCTIVA lateraliza hacia...', opts: ['El lado sano', 'El lado enfermo (ipsilateral)', 'No lateraliza', 'El centro'], c: 1, exp: 'En el Test de Weber: Hipoacusia conductiva → lateraliza al LADO ENFERMO. Hipoacusia neurosensorial → lateraliza al LADO SANO. "El sano percibe una enfermedad, el enfermo la transmite."' },
+              { q: 'En el Test de Weber, la hipoacusia NEUROSENSORIAL (de percepción) lateraliza hacia...', opts: ['El lado enfermo', 'El lado sano (contralateral)', 'Bilateral', 'No se puede determinar'], c: 1, exp: 'La hipoacusia neurosensorial/de percepción lateraliza al LADO SANO en el test de Weber, porque el oído sano percibe mejor la conducción ósea.' },
+              { q: '¿Qué indica un Rinné NEGATIVO?', opts: ['Oído normal', 'Alteración neurosensorial', 'Alteración conductiva (transmisión ósea ≥ aérea)', 'Hipoacusia mixta'], c: 2, exp: 'Rinné NEGATIVO: la transmisión ósea es mayor o igual a la aérea → indica ALTERACIÓN CONDUCTIVA. Rinné positivo (normal): la transmisión aérea dura el doble que la ósea.' },
+              { q: '¿Qué indica el Rinné positivo ACORTADO?', opts: ['Oído normal', 'Alteración conductiva leve', 'Alteración neurosensorial (percepción)', 'Otoesclerosis'], c: 2, exp: 'El Rinné positivo acortado indica alteración neurosensorial. Aunque aún es positivo (aéreo > óseo), la relación está reducida comparado con un oído normal.' },
+              { q: 'La curva Timpanométrica Tipo Ad indica...', opts: ['Oído normal', 'Baja compliance (membrana rígida)', 'Amplia compliance — cadena osicular rota (hipermóvil)', 'Caja timpánica ocupada'], c: 2, exp: 'Tipo Ad: amplia compliance (hipermóvil) → cadena osicular rota. Tipo A: normal. Tipo As: baja compliance/rígido. Tipo B: caja timpánica ocupada. Tipo C: presiones negativas (disfunción tubárica).' },
+              { q: '¿Qué indica la curva Timpanométrica Tipo B?', opts: ['Tímpano normal', 'Cadena osicular rota', 'Caja timpánica ocupada (líquido/otitis secretora)', 'Disfunción de la trompa de Eustaquio'], c: 2, exp: 'La curva Tipo B (plana) indica caja timpánica ocupada, típica de otitis media secretora o colesteatoma. No hay punto de máxima compliance.' },
+              { q: 'En la Logoaudiometría, ¿qué porcentaje de discriminación tiene un oído NORMAL y a qué nivel?', opts: ['80% a 40 dB', '90% a 30 dB', '100% a 20 dB', '95% a 25 dB'], c: 2, exp: 'Un oído normal capta el 100% de la discriminación del habla a 20 dB. La logoaudiometría evalúa la inteligibilidad del habla.' },
+              { q: 'La Presbiacusia es considerada...', opts: ['La causa más rara de hipoacusia', 'La enfermedad coclear más frecuente y causa más común de hipoacusia sensorial en el adulto mayor', 'Una hipoacusia conductiva por degeneración osicular', 'Una condición exclusivamente hereditaria'], c: 1, exp: 'La Presbiacusia (disminución de la audición relacionada con el envejecimiento) es la ENFERMEDAD COCLEAR MÁS FRECUENTE y la CAUSA MÁS COMÚN de hipoacusia sensorial en el adulto mayor.' },
+              { q: 'En la Presbiacusia tipo SENSORIAL, ¿qué se pierde y en qué frecuencias?', opts: ['Neuronas del ganglio espiral — todos los tonos', 'Células ciliadas — tonos ALTOS', 'Estría vascular — tonos graves', 'Membrana basilar — todos los tonos'], c: 1, exp: 'Presbiacusia Sensorial: degeneración de células ciliadas con hipoacusia de TONOS ALTOS. Metabólica: estría vascular, afecta todos los tonos. Neural: ganglio espiral, hipoacusia descendente.' },
+              { q: 'En la Hipoacusia Conductiva, la audiometría muestra un GAP entre V.O. y V.A. de...', opts: ['≥5 dB', '≥10 dB', '≥15 dB', '≥25 dB'], c: 2, exp: 'En Hipoacusia Conductiva: audición por V.O. está NORMAL, audición por V.A. está ALTERADA (debajo de 25 dB). El GAP V.O. – V.A. es igual o mayor a 15 dB.' },
+              { q: 'La Prueba de Schwabach estudia...', opts: ['La discriminación del habla', 'La movilidad de la membrana timpánica', 'La duración de la conducción ósea en segundos comparado con un oído normal', 'La lateralización del sonido'], c: 2, exp: 'La Prueba de Schwabach estudia la duración de la conducción ósea colocando un diapasón vibrante sobre la apófisis mastoides y comparando el tiempo con la audición del sujeto normal.' }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return getDefaultData();
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let appData = loadData();
+
+// ==================== STATE ====================
+let currentSubjectId = null;
+let currentQuiz = null;
+let currentQIndex = 0;
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let timerInterval = null;
+let timeLeft = 0;
+let answered = false;
+let reviewData = [];
+
+// ==================== NAVIGATION ====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function showHome() {
+  renderHome();
+  showScreen('home');
+}
+
+function showAdmin() {
+  renderAdmin();
+  showScreen('admin');
+}
+
+// ==================== HOME ====================
+function renderHome() {
+  const grid = document.getElementById('subjects-grid');
+  grid.innerHTML = '';
+  appData.subjects.forEach(sub => {
+    const totalQ = sub.quizzes.reduce((a, q) => a + q.questions.length, 0);
+    const card = document.createElement('div');
+    card.className = 'subject-card animate-in';
+    card.style.setProperty('--accent', sub.color);
+    card.innerHTML = `
+      <span class="subject-emoji">${sub.emoji}</span>
+      <div class="subject-name">${sub.name}</div>
+      <div class="subject-count">${sub.quizzes.length} quiz${sub.quizzes.length !== 1 ? 'zes' : ''} · ${totalQ} preguntas</div>
+      <div class="subject-arrow">→</div>
+    `;
+    card.onclick = () => showQuizList(sub.id);
+    grid.appendChild(card);
+  });
+}
+
+// ==================== QUIZ LIST ====================
+function showQuizList(subjectId) {
+  currentSubjectId = subjectId;
+  const sub = appData.subjects.find(s => s.id === subjectId);
+  document.getElementById('subject-title').textContent = `${sub.emoji} ${sub.name}`;
+  document.getElementById('subject-subtitle').textContent = `${sub.quizzes.length} quizzes disponibles`;
+  const list = document.getElementById('quiz-list');
+  list.innerHTML = '';
+  sub.quizzes.forEach(quiz => {
+    const item = document.createElement('div');
+    item.className = 'quiz-item animate-in';
+    item.innerHTML = `
+      <div class="quiz-item-info">
+        <div class="quiz-item-name">${quiz.name}</div>
+        <div class="quiz-item-meta">${quiz.desc || ''}</div>
+      </div>
+      <div class="quiz-item-badge">${quiz.questions.length} preguntas</div>
+    `;
+    item.onclick = () => startCountdown(quiz);
+    list.appendChild(item);
+  });
+  showScreen('quizlist');
+}
+
+// ==================== COUNTDOWN ====================
+function startCountdown(quiz) {
+  currentQuiz = quiz;
+  showScreen('countdown');
+  let count = 3;
+  const numEl = document.getElementById('countdown-num');
+  numEl.textContent = count;
+  const interval = setInterval(() => {
+    count--;
+    if (count <= 0) {
+      clearInterval(interval);
+      startQuiz();
+    } else {
+      numEl.textContent = count;
+    }
+  }, 1000);
+}
+
+// ==================== QUIZ ====================
+function startQuiz() {
+  currentQIndex = 0;
+  score = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  reviewData = [];
+  document.getElementById('q-total').textContent = currentQuiz.questions.length;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = currentQuiz.questions[currentQIndex];
+  answered = false;
+  const optColors = ['opt-a', 'opt-b', 'opt-c', 'opt-d'];
+  const letters = ['A', 'B', 'C', 'D'];
+
+  document.getElementById('q-current').textContent = currentQIndex + 1;
+  document.getElementById('q-num-tag').textContent = `PREGUNTA ${currentQIndex + 1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('explanation-box').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+
+  const pct = (currentQIndex / currentQuiz.questions.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = `option-btn ${optColors[i]}`;
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i, q);
+    grid.appendChild(btn);
+  });
+
+  startTimer(20, q);
+}
+
+function startTimer(duration, q) {
+  timeLeft = duration;
+  const arc = document.getElementById('timer-arc');
+  const txt = document.getElementById('timer-text');
+  const circumference = 188;
+  clearInterval(timerInterval);
+
+  function updateTimer() {
+    txt.textContent = timeLeft;
+    const offset = circumference - (timeLeft / duration) * circumference;
+    arc.style.strokeDashoffset = offset;
+    if (timeLeft <= 5) {
+      arc.style.stroke = '#ff006e';
+      txt.style.color = '#ff006e';
+    } else if (timeLeft <= 10) {
+      arc.style.stroke = '#ffd60a';
+      txt.style.color = '#ffd60a';
+    } else {
+      arc.style.stroke = 'var(--cyan)';
+      txt.style.color = 'var(--white)';
+    }
+    if (timeLeft === 0) {
+      clearInterval(timerInterval);
+      if (!answered) timeoutAnswer(q);
+      return;
+    }
+    timeLeft--;
+  }
+  updateTimer();
+  timerInterval = setInterval(updateTimer, 1000);
+}
+
+function selectAnswer(selectedIdx, q) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const btns = document.querySelectorAll('.option-btn');
+  const isCorrect = selectedIdx === q.c;
+  const timeBonus = Math.floor(timeLeft * 5);
+  const points = isCorrect ? 100 + timeBonus : 0;
+  score += points;
+  if (isCorrect) correctCount++; else wrongCount++;
+
+  reviewData.push({ q: q.q, correct: q.opts[q.c], isCorrect });
+
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.c) btn.classList.add('correct');
+    else if (i === selectedIdx && !isCorrect) btn.classList.add('selected-wrong');
+    else btn.classList.add('wrong');
+  });
+
+  showExplanation(q, isCorrect);
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('next-btn').style.display = 'inline-flex';
+}
+
+function timeoutAnswer(q) {
+  answered = true;
+  const btns = document.querySelectorAll('.option-btn');
+  wrongCount++;
+  reviewData.push({ q: q.q, correct: q.opts[q.c], isCorrect: false });
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.c) btn.classList.add('correct');
+    else btn.classList.add('wrong');
+  });
+  showExplanation(q, false, true);
+  document.getElementById('next-btn').style.display = 'inline-flex';
+}
+
+function showExplanation(q, isCorrect, timeout = false) {
+  const box = document.getElementById('explanation-box');
+  box.style.display = 'block';
+  box.className = 'explanation-box' + (isCorrect ? '' : ' wrong-exp');
+  const icon = timeout ? '⏱ Tiempo agotado. ' : (isCorrect ? '✅ ¡Correcto! ' : '❌ Incorrecto. ');
+  const expText = q.exp ? ` ${q.exp}` : '';
+  box.innerHTML = `${icon}<strong>Respuesta: ${q.opts[q.c]}.</strong>${expText}`;
+}
+
+function nextQuestion() {
+  currentQIndex++;
+  if (currentQIndex >= currentQuiz.questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ==================== RESULTS ====================
+function showResults() {
+  clearInterval(timerInterval);
+  const pct = Math.round((correctCount / currentQuiz.questions.length) * 100);
+  let emoji = '😟', title = '¡Sigue estudiando!';
+  if (pct >= 90) { emoji = '🏆'; title = '¡Excelente dominio!'; }
+  else if (pct >= 70) { emoji = '🌟'; title = '¡Muy bien!'; }
+  else if (pct >= 50) { emoji = '📚'; title = '¡Buen intento!'; }
+
+  document.getElementById('results-crown').textContent = emoji;
+  document.getElementById('results-title').textContent = title;
+  document.getElementById('results-score-big').textContent = score + ' pts';
+  document.getElementById('stat-correct').textContent = correctCount;
+  document.getElementById('stat-wrong').textContent = wrongCount;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('review-list').style.display = 'none';
+  showScreen('results');
+
+  if (pct >= 70) launchConfetti();
+}
+
+function toggleReview() {
+  const el = document.getElementById('review-list');
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    el.innerHTML = reviewData.map(r => `
+      <div class="review-item ${r.isCorrect ? '' : 'review-wrong'}">
+        <div class="review-item-q">${r.isCorrect ? '✅' : '❌'} ${r.q}</div>
+        <div class="review-item-a">Respuesta correcta: <span>${r.correct}</span></div>
+      </div>
+    `).join('');
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function restartQuiz() {
+  startCountdown(currentQuiz);
+}
+
+// ==================== CONFETTI ====================
+function launchConfetti() {
+  const colors = ['#00e5ff', '#ffd60a', '#06d6a0', '#ff006e', '#8338ec'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      animation-duration: ${2 + Math.random() * 2}s;
+      animation-delay: ${Math.random() * 0.5}s;
+      transform: rotate(${Math.random() * 360}deg);
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+    `;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+// ==================== TOAST ====================
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  el.className = `toast show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ==================== ADMIN ====================
+function showAdmin() {
+  renderAdmin();
+  showScreen('admin');
+}
+
+function switchTab(name) {
+  ['subjects', 'quizzes', 'questions'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === name ? 'flex' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', ['subjects', 'quizzes', 'questions'][i] === name);
+  });
+  if (name === 'quizzes') renderAdminQuizSelect();
+  if (name === 'questions') {
+    renderAdminSubjectSelects();
+    updateQuizSelect();
+    renderAdminViewSelects();
+    updateViewQuizSelect();
+    renderQuestionsAdmin();
+  }
+}
+
+function renderAdmin() {
+  renderSubjectsAdmin();
+  renderAdminQuizSelect();
+  populateSubjectSelect('new-quiz-subject');
+}
+
+function populateSubjectSelect(elId) {
+  const sel = document.getElementById(elId);
+  if (!sel) return;
+  sel.innerHTML = appData.subjects.map(s => `<option value="${s.id}">${s.emoji} ${s.name}</option>`).join('');
+}
+
+function renderAdminSubjectSelects() {
+  populateSubjectSelect('new-q-subject');
+  populateSubjectSelect('view-q-subject');
+}
+
+function renderSubjectsAdmin() {
+  const list = document.getElementById('subjects-admin-list');
+  list.innerHTML = '';
+  if (!appData.subjects.length) {
+    list.innerHTML = '<div class="empty-state"><span class="empty-icon">📚</span>No hay materias aún.</div>';
+    return;
+  }
+  appData.subjects.forEach(sub => {
+    const item = document.createElement('div');
+    item.className = 'admin-list-item';
+    item.innerHTML = `
+      <span class="item-name">${sub.emoji} ${sub.name}</span>
+      <span class="item-meta">${sub.quizzes.length} quizzes</span>
+      <div class="admin-list-actions">
+        <button class="icon-btn icon-btn-del" onclick="deleteSubject('${sub.id}')">🗑</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function addSubject() {
+  const name = document.getElementById('new-subject-name').value.trim();
+  const emoji = document.getElementById('new-subject-emoji').value.trim() || '📖';
+  const color = document.getElementById('new-subject-color').value.trim() || '#00e5ff';
+  if (!name) { toast('Escribe el nombre de la materia', 'error'); return; }
+  const id = 'sub_' + Date.now();
+  appData.subjects.push({ id, name, emoji, color, quizzes: [] });
+  saveData(appData);
+  document.getElementById('new-subject-name').value = '';
+  document.getElementById('new-subject-emoji').value = '';
+  document.getElementById('new-subject-color').value = '';
+  renderSubjectsAdmin();
+  populateSubjectSelect('new-quiz-subject');
+  toast('Materia agregada');
+}
+
+function deleteSubject(id) {
+  if (!confirm('¿Eliminar esta materia y todos sus quizzes?')) return;
+  appData.subjects = appData.subjects.filter(s => s.id !== id);
+  saveData(appData);
+  renderSubjectsAdmin();
+  toast('Materia eliminada');
+}
+
+function renderAdminQuizSelect() {
+  populateSubjectSelect('new-quiz-subject');
+  renderQuizzesAdmin();
+}
+
+function renderQuizzesAdmin() {
+  const list = document.getElementById('quizzes-admin-list');
+  list.innerHTML = '';
+  let allQuizzes = [];
+  appData.subjects.forEach(s => {
+    s.quizzes.forEach(q => allQuizzes.push({ ...q, subName: s.emoji + ' ' + s.name, subId: s.id }));
+  });
+  if (!allQuizzes.length) {
+    list.innerHTML = '<div class="empty-state"><span class="empty-icon">📝</span>No hay quizzes aún.</div>';
+    return;
+  }
+  allQuizzes.forEach(quiz => {
+    const item = document.createElement('div');
+    item.className = 'admin-list-item';
+    item.innerHTML = `
+      <div style="flex:1">
+        <div class="item-name">${quiz.name}</div>
+        <div class="item-meta">${quiz.subName} · ${quiz.questions.length} preguntas</div>
+      </div>
+      <div class="admin-list-actions">
+        <button class="icon-btn icon-btn-del" onclick="deleteQuiz('${quiz.subId}','${quiz.id}')">🗑</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function addQuiz() {
+  const subId = document.getElementById('new-quiz-subject').value;
+  const name = document.getElementById('new-quiz-name').value.trim();
+  const desc = document.getElementById('new-quiz-desc').value.trim();
+  if (!name) { toast('Escribe el nombre del quiz', 'error'); return; }
+  const sub = appData.subjects.find(s => s.id === subId);
+  if (!sub) { toast('Selecciona una materia', 'error'); return; }
+  sub.quizzes.push({ id: 'quiz_' + Date.now(), name, desc, questions: [] });
+  saveData(appData);
+  document.getElementById('new-quiz-name').value = '';
+  document.getElementById('new-quiz-desc').value = '';
+  renderQuizzesAdmin();
+  toast('Quiz creado');
+}
+
+function deleteQuiz(subId, quizId) {
+  if (!confirm('¿Eliminar este quiz y todas sus preguntas?')) return;
+  const sub = appData.subjects.find(s => s.id === subId);
+  if (sub) sub.quizzes = sub.quizzes.filter(q => q.id !== quizId);
+  saveData(appData);
+  renderQuizzesAdmin();
+  toast('Quiz eliminado');
+}
+
+function updateQuizSelect() {
+  const subId = document.getElementById('new-q-subject').value;
+  const sub = appData.subjects.find(s => s.id === subId);
+  const sel = document.getElementById('new-q-quiz');
+  sel.innerHTML = sub ? sub.quizzes.map(q => `<option value="${q.id}">${q.name}</option>`).join('') : '';
+}
+
+function updateViewQuizSelect() {
+  const subId = document.getElementById('view-q-subject').value;
+  const sub = appData.subjects.find(s => s.id === subId);
+  const sel = document.getElementById('view-q-quiz');
+  sel.innerHTML = sub ? sub.quizzes.map(q => `<option value="${q.id}">${q.name}</option>`).join('') : '';
+  renderQuestionsAdmin();
+}
+
+function renderAdminViewSelects() {
+  populateSubjectSelect('view-q-subject');
+}
+
+function addQuestion() {
+  const subId = document.getElementById('new-q-subject').value;
+  const quizId = document.getElementById('new-q-quiz').value;
+  const qText = document.getElementById('new-q-text').value.trim();
+  const opts = [0,1,2,3].map(i => document.getElementById('opt-'+i).value.trim());
+  const correct = parseInt(document.querySelector('input[name="correct-opt"]:checked').value);
+  const exp = document.getElementById('new-q-exp').value.trim();
+
+  if (!qText) { toast('Escribe la pregunta', 'error'); return; }
+  if (opts.some(o => !o)) { toast('Completa todas las opciones', 'error'); return; }
+
+  const sub = appData.subjects.find(s => s.id === subId);
+  const quiz = sub && sub.quizzes.find(q => q.id === quizId);
+  if (!quiz) { toast('Selecciona un quiz válido', 'error'); return; }
+
+  quiz.questions.push({ q: qText, opts, c: correct, exp });
+  saveData(appData);
+
+  document.getElementById('new-q-text').value = '';
+  [0,1,2,3].forEach(i => document.getElementById('opt-'+i).value = '');
+  document.getElementById('new-q-exp').value = '';
+  document.querySelector('input[name="correct-opt"][value="0"]').checked = true;
+  renderQuestionsAdmin();
+  toast('Pregunta agregada');
+}
+
+function renderQuestionsAdmin() {
+  const subId = document.getElementById('view-q-subject') && document.getElementById('view-q-subject').value;
+  const quizId = document.getElementById('view-q-quiz') && document.getElementById('view-q-quiz').value;
+  const list = document.getElementById('questions-admin-list');
+  if (!list) return;
+  const sub = appData.subjects.find(s => s.id === subId);
+  const quiz = sub && sub.quizzes.find(q => q.id === quizId);
+  list.innerHTML = '';
+  if (!quiz || !quiz.questions.length) {
+    list.innerHTML = '<div class="empty-state"><span class="empty-icon">❓</span>No hay preguntas en este quiz.</div>';
+    return;
+  }
+  quiz.questions.forEach((q, i) => {
+    const item = document.createElement('div');
+    item.className = 'admin-list-item';
+    item.style.flexDirection = 'column';
+    item.style.alignItems = 'flex-start';
+    item.innerHTML = `
+      <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
+        <div class="item-name" style="font-size:0.85rem">${i+1}. ${q.q}</div>
+        <button class="icon-btn icon-btn-del" onclick="deleteQuestion('${subId}','${quizId}',${i})">🗑</button>
+      </div>
+      <div class="item-meta" style="margin-top:4px">✅ ${q.opts[q.c]}</div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function deleteQuestion(subId, quizId, idx) {
+  const sub = appData.subjects.find(s => s.id === subId);
+  const quiz = sub && sub.quizzes.find(q => q.id === quizId);
+  if (!quiz) return;
+  quiz.questions.splice(idx, 1);
+  saveData(appData);
+  renderQuestionsAdmin();
+  toast('Pregunta eliminada');
+}
+
+// ==================== INIT ====================
+renderHome();
+</script>
+</body>
+</html>
